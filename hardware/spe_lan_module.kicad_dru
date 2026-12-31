@@ -1,0 +1,4 @@
+(version 1)
+(rule "isolation LAN to supply"
+  (condition "A.hasNetclass('LAN') && !B.hasNetclass('LAN') && B.NetName != '' && B.NetName != 'unconnected-*'")
+  (constraint clearance (min 2.0mm)))

@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "spe_lan_module")(type "KiCad")(uri "${KIPRJMOD}/spe_lan_module.kicad_sym")(options "")(descr "LAN module parts"))
+)

@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "spe_lan_module")(type "KiCad")(uri "${KIPRJMOD}/spe_lan_module.pretty")(options "")(descr "LAN module footprints"))
+)
