@@ -2,7 +2,7 @@
 
 A replacement for the internal USB board of the AT6301 lab power supply (60 V, 10 A, 300 W). It has the same size, screw holes and cable connector, but a LAN port instead of USB. The supply's serial commands travel over a plain TCP connection.
 
-> **Status: untested prototype (v0.5).** The design passes KiCad's checks, but no board has been built yet. Build it at your own risk.
+> **Status: untested prototype (v0.6).** The design passes KiCad's checks, but no board has been built yet. Build it at your own risk.
 
 | Top | Bottom |
 |---|---|
@@ -12,7 +12,7 @@ A replacement for the internal USB board of the AT6301 lab power supply (60 V, 1
 - The supply contains **mains voltage**. Unplug it and let its capacitors discharge before opening it. Opening it probably voids the warranty.
 - The module's GND may be connected to the supply's **output**. The LAN transformer keeps it isolated from the network. Never connect GND to the LAN shield or the case.
 - **Never connect a USB-serial adapter to the test pads while the module is in the supply.** That bypasses the isolation.
-- The TCP port has **no password**. Anyone on the network can control the supply, so use a trusted network only.
+- The TCP port has **no password**. Anyone on the network can control the supply or change the module's settings, so use a trusted network only.
 
 ## Does it fit your supply?
 The original board is marked `SPE3051_USB_V1.0` and carries a CH340N and a π121U31. Other supplies may use the same board, but check all of this first:
@@ -29,7 +29,7 @@ The original board is marked `SPE3051_USB_V1.0` and carries a CH340N and a π121
 | 5 | data out of the supply |
 | 6 | GND |
 
-**Test the 3.3 V supply before ordering.** With the supply on, put a 33 ohm, 0.5 W resistor between pins 1 and 6. The voltage should stay above about 3.15 V. The CH9120 is damaged above 4.0 V.
+**Test the 3.3 V supply before ordering.** With the supply on, put a 33 ohm, 0.5 W resistor between pins 1 and 6. The voltage must stay between **3.23 and 3.4 V**. The CH9121T is specified for 3.2 to 3.4 V, draws about 76 mA at 100 Mbit/s, and is damaged above 4.0 V.
 
 ## Files
 | Path | Content |
@@ -40,32 +40,33 @@ The original board is marked `SPE3051_USB_V1.0` and carries a CH340N and a π121
 | `manufacturing/jlcpcb_bom.csv`, `jlcpcb_cpl.csv` | Only for assembly by JLCPCB |
 | `bom/bom.html` | Parts list with links |
 | `bom/mouser_import.csv` | Mouser import file: everything except U1 |
-| `bom/lcsc_import.csv` | LCSC import file: everything except J2 |
+| `bom/lcsc_import.csv` | LCSC import file: all parts |
 | `docs/schematic.pdf`, `docs/design.md` | Schematic and design notes |
 
 ## Ordering
-**Board:** upload the Gerber zip to JLCPCB. Use 2 layers, 1.6 mm, 1 oz copper. ENIG makes the fine-pitch CH9120 easier to solder; lead-free HASL is cheaper.
+**Board:** upload the Gerber zip to JLCPCB. Use 2 layers, 1.6 mm, 1 oz copper. Lead-free HASL or ENIG both work.
 
-**Parts:** you need both Mouser and LCSC. Mouser doesn't sell the CH9120 (U1), and LCSC had no stock of the LAN jack (J2). Buy the other parts from either shop:
+**Parts:** import `bom/lcsc_import.csv` in LCSC's BOM tool. It contains every part.
 
-- **Most from Mouser:** import `bom/mouser_import.csv` in Mouser's BOM tool and buy only U1 from LCSC.
-- **Most from LCSC:** import `bom/lcsc_import.csv` in LCSC's BOM tool and buy only J2 from Mouser.
+Mouser works too, except for U1: import `bom/mouser_import.csv` in Mouser's BOM tool. It uses an Amphenol jack that fits the same holes.
 
 Assign the part number and quantity columns if asked. Both files cover one board plus spares. Links to every part are in `bom/bom.html`.
 
 **Assembly by JLCPCB (optional):** upload the BOM and CPL files too. In the preview, compare the position and rotation of every part with the picture above, especially U1, T1 and J1. The rotations have not been checked against JLCPCB's part library. The jack J2 is left out on purpose, because it must be modified first.
 
 ## Assembly
-1. Solder U1 first with hot air or a hotplate. It has a ground pad underneath.
-2. Solder the other small parts, then T1 and J1. Leave C7 and C8 empty.
+1. Solder U1 (CH9121T) first. Its pins are 0.65 mm apart, so a fine soldering iron, flux and desoldering braid are enough. Pin 1 is at the marked corner.
+2. Solder the other small parts, then T1 and J1.
 3. **Cut off the shield tab of J2 that sits beside hole H2.** The board has no hole for it, and it would touch the metal post in the case. Then solder J2.
 4. Check for shorts between 3V3 and GND, and between GND and the jack's shield.
 5. Enlarge the rear cutout to at least 16.9 x 13.5 mm. Remove the board first and keep metal chips out of the supply.
 
 ## First-time setup
-Do this **on the bench, with the module outside the supply**. The chip ships as a TCP client at 9600 baud and must become a TCP server.
+The chip ships as a TCP client at 192.168.1.200 with 9600 baud. It must become a TCP server.
 
-You need a USB-serial adapter with **3.3 V logic levels** and a clean 3.3 V source that can deliver at least 100 mA.
+**Easiest way:** use WCH's Windows tool *NetModuleConfig* from a PC on the same network. It finds the module and sets everything below. The module can stay in the supply.
+
+**Alternative, over serial:** do this **on the bench, with the module outside the supply**. You need a USB-serial adapter with **3.3 V logic levels** and a clean 3.3 V source that can deliver at least 150 mA.
 
 | Test pad | Connect to |
 |---|---|
@@ -73,7 +74,7 @@ You need a USB-serial adapter with **3.3 V logic levels** and a clean 3.3 V sour
 | GND | GND of the source and the adapter |
 | TXD | adapter RX |
 | RXD | adapter TX |
-| CFG0 | GND, only during setup |
+| CFG | GND, only during setup |
 
 Set the adapter to 9600 baud, 8N1, and send these bytes (hex). The chip answers each line with `AA`.
 
@@ -86,11 +87,11 @@ Set the adapter to 9600 baud, 8N1, and send these bytes (hex). The chip answers 
 | `57 AB 0D` | save |
 | `57 AB 0E` | apply and restart |
 
-Then disconnect CFG0 from GND. **115200 baud is an assumption**: use the rate your supply uses over USB. For 9600 baud the line is `57 AB 21 80 25 00 00`.
+Then disconnect CFG from GND. **115200 baud is an assumption**: use the rate your supply uses over USB. For 9600 baud the line is `57 AB 21 80 25 00 00`.
 
-The commands come from WCH's CH9120 instruction set and have not been tried on this board yet.
+The commands come from the CH9121 serial instruction set (see References) and have not been tried on this board yet.
 
-**Solder jumpers**, read at power-up: `FACT` closed restores the factory settings, `LOCK` closed blocks configuration over the network.
+**Factory reset:** close the solder jumper `FACT` on the underside, power up, wait more than 2 seconds, then open it again.
 
 ## Use
 Look up the module's address in your router, then open a TCP connection to port 2000, for example:
@@ -103,5 +104,5 @@ nc 192.168.1.50 2000
 This assumes your supply speaks SCPI, like the OWON SPE series it appears to be based on. Any command that works over USB should work here too.
 
 ## References
-- [CH9120 datasheet](https://files.waveshare.com/wiki/common/CH9120DS1_EN.pdf)
-- [Waveshare RP2040-ETH schematic](https://files.waveshare.com/upload/2/20/RP2040-ETH-SchDoc.pdf), the reference for the Ethernet circuit
+- [CH9121 datasheet (Chinese)](https://atta.szlcsc.com/upload/public/pdf/source/20250604/EA589C0471AC92A26FD718D8FEE91E5A.pdf), includes the reference circuit used here
+- [CH9121 serial instruction set](https://files.waveshare.com/upload/e/ef/CH9121_SPCC.pdf)
